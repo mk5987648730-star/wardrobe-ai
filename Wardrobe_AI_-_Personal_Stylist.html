@@ -1,0 +1,1979 @@
+<!DOCTYPE html>
+<html lang="hi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Wardrobe AI — Personal Stylist</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    colors: {
+                        bgMain: '#0A0C10',
+                        surface: '#12151C',
+                        elevated: '#191D26',
+                        champagne: '#E3BA6B',
+                        champagneSoft: '#F2D594',
+                        ink: '#F4F5F8',
+                        muted: '#9AA3B2',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            background-color: #0A0C10;
+            color: #F4F5F8;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            overscroll-behavior-y: none;
+        }
+        /* Subtle custom scrollbar */
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .hairline { border: 1px solid rgba(255,255,255,0.08); }
+        .hairline-b { border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .hairline-t { border-top: 1px solid rgba(255,255,255,0.08); }
+
+        .gold-btn {
+            background: linear-gradient(135deg, #E8C57B 0%, #D4A449 100%);
+            color: #0A0C10;
+        }
+        .glass-header {
+            background: rgba(10, 12, 16, 0.88);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+        }
+        .composer-safe {
+            padding-bottom: max(14px, env(safe-area-inset-bottom));
+        }
+        @keyframes msgIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .msg-animate { animation: msgIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+        @keyframes dotBounce {
+            0%, 80%, 100% { transform: scale(0.7); opacity: 0.45; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        .typing-dot { animation: dotBounce 1.3s infinite ease-in-out; }
+        .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.32s; }
+    </style>
+</head>
+<body class="h-[100dvh] flex flex-col overflow-hidden bg-bgMain text-ink">
+
+    <!-- App Shell Container (mobile-first, sleek centered on desktop) -->
+    <div class="w-full max-w-xl mx-auto h-full flex flex-col relative bg-bgMain sm:border-x sm:border-white/[0.06]">
+
+        <!-- ======================================================= -->
+        <!-- TOP HEADER + COMPACT SEGMENTED NAVIGATION (NO BOTTOM BAR) -->
+        <!-- ======================================================= -->
+        <header class="shrink-0 glass-header hairline-b z-30 px-3.5 pt-2.5 pb-2.5 space-y-2.5">
+            <!-- Brand & Utility Actions Row -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-xl gold-btn flex items-center justify-center shrink-0 shadow-md">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3a2 2 0 0 1 2 2c0 1.2-1 1.7-2 2.4L4 13.5a2 2 0 0 0 1.1 3.5H19a2 2 0 0 0 1.1-3.5L12 7.4"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="text-[15px] font-bold tracking-tight text-ink leading-tight truncate">Wardrobe AI</h1>
+                        <p class="text-[10.5px] text-muted leading-none mt-0.5 truncate" id="headerSubtitle">Personal Hinglish Stylist</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="startNewChat()" title="New Chat" class="h-8 px-2.5 rounded-xl bg-surface hover:bg-elevated hairline text-xs font-semibold text-ink flex items-center gap-1 transition-colors">
+                        <svg class="w-3.5 h-3.5 text-champagne" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                        <span>New</span>
+                    </button>
+                    <button type="button" onclick="openSettingsModal()" title="Settings" class="w-8 h-8 rounded-xl bg-surface hover:bg-elevated hairline text-muted hover:text-ink flex items-center justify-center transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 0 1 1.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 0 1-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 0 1-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.107-1.204l-.527-.738a1.125 1.125 0 0 1 .12-1.45l.773-.773a1.125 1.125 0 0 1 1.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894Z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Compact Top Segmented Tab Bar -->
+            <nav class="grid grid-cols-3 bg-surface p-1 rounded-xl hairline" aria-label="Primary">
+                <button type="button" id="tabBtn-stylist" onclick="switchTab('stylist')" class="tab-btn py-1.5 px-2 rounded-lg text-xs font-semibold transition-all bg-elevated text-champagne shadow-sm">
+                    Stylist
+                </button>
+                <button type="button" id="tabBtn-wardrobe" onclick="switchTab('wardrobe')" class="tab-btn py-1.5 px-2 rounded-lg text-xs font-semibold transition-all text-muted hover:text-ink flex items-center justify-center gap-1">
+                    <span>Wardrobe</span>
+                    <span id="navWardrobeCount" class="text-[10px] px-1.5 py-0.2 rounded-full bg-white/[0.08] text-muted">0</span>
+                </button>
+                <button type="button" id="tabBtn-history" onclick="switchTab('history')" class="tab-btn py-1.5 px-2 rounded-lg text-xs font-semibold transition-all text-muted hover:text-ink">
+                    History
+                </button>
+            </nav>
+        </header>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="fixed top-28 left-1/2 -translate-x-1/2 z-[70] w-[90%] max-w-sm pointer-events-none opacity-0 -translate-y-2 transition-all duration-250">
+            <div class="bg-elevated hairline shadow-2xl rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-xs font-medium text-ink">
+                <span id="toastIcon" class="text-sm shrink-0">✨</span>
+                <span id="toastText" class="leading-snug"></span>
+            </div>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- TAB 1: STYLIST (CHAT-FIRST CONVERSATIONAL INTERFACE)     -->
+        <!-- ======================================================= -->
+        <section id="view-stylist" class="flex-1 flex flex-col min-h-0">
+            <!-- Scrollable Chat Stream -->
+            <div id="chatMessages" class="flex-1 overflow-y-auto px-3.5 py-4 space-y-3.5">
+                <!-- Populated dynamically via JS -->
+            </div>
+
+            <!-- Typing Indicator -->
+            <div id="chatTyping" class="hidden px-3.5 pb-2">
+                <div class="inline-flex items-center gap-2 bg-surface hairline rounded-2xl rounded-tl-md px-3.5 py-2.5 text-xs text-muted">
+                    <span class="flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-champagne typing-dot"></span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-champagne typing-dot"></span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-champagne typing-dot"></span>
+                    </span>
+                    <span id="typingLabel">Wardrobe check kar raha hoon...</span>
+                </div>
+            </div>
+
+            <!-- Sticky Bottom Chat Composer (Safe Area Padding) -->
+            <div class="shrink-0 glass-header hairline-t px-3 pt-2.5 composer-safe">
+                <form id="chatForm" onsubmit="handleChatSubmit(event)" class="flex items-end gap-2 bg-surface hairline rounded-2xl p-1.5 focus-within:border-champagne/50 transition-colors">
+                    <!-- Quick Camera Upload inside Chat -->
+                    <label for="chatCameraInput" title="Photo Add Karein" class="w-9 h-9 rounded-xl bg-elevated hover:bg-white/10 text-muted hover:text-champagne flex items-center justify-center shrink-0 cursor-pointer transition-colors">
+                        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z"/>
+                        </svg>
+                        <input id="chatCameraInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoUpload(event, true)">
+                    </label>
+
+                    <!-- Text Input -->
+                    <textarea id="chatInput" rows="1" placeholder="Batao aaj kahan jaana hai..." class="flex-1 bg-transparent text-[13.5px] text-ink placeholder-muted/75 focus:outline-none py-2 px-1 max-h-24 resize-none leading-snug" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); handleChatSubmit(event);}"></textarea>
+
+                    <!-- Optional Voice Input (Web Speech API) -->
+                    <button type="button" id="micBtn" onclick="toggleVoiceInput()" title="Voice Typing" class="hidden w-9 h-9 rounded-xl bg-elevated hover:bg-white/10 text-muted hover:text-champagne flex items-center justify-center shrink-0 transition-colors">
+                        <svg class="w-[17px] h-[17px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z"/>
+                        </svg>
+                    </button>
+
+                    <!-- Send Button -->
+                    <button type="submit" id="sendBtn" title="Send" class="w-9 h-9 rounded-xl gold-btn flex items-center justify-center shrink-0 active:scale-95 transition-transform shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 10.5 12 3m0 0 7.5 7.5M12 3v18"/>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- TAB 2: WARDROBE MANAGEMENT (INDEXEDDB + REAL PHOTOS)    -->
+        <!-- ======================================================= -->
+        <section id="view-wardrobe" class="hidden flex-1 overflow-y-auto px-3.5 py-4 pb-10 space-y-4">
+            <!-- Add Photos Card -->
+            <div class="bg-surface hairline rounded-2xl p-3.5 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-ink">Mera Digital Wardrobe</h2>
+                        <p class="text-[11.5px] text-muted mt-0.5">Real kapdon ki photo click ya upload karein. AI khud tag karega.</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <label for="wardrobeCameraInput" class="cursor-pointer gold-btn font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z"/></svg>
+                        <span>Camera Photo</span>
+                        <input id="wardrobeCameraInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoUpload(event, false)">
+                    </label>
+                    <label for="wardrobeGalleryInput" class="cursor-pointer bg-elevated hover:bg-white/10 hairline text-ink font-semibold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all">
+                        <svg class="w-4 h-4 text-champagne" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></svg>
+                        <span>Gallery (Multi)</span>
+                        <input id="wardrobeGalleryInput" type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoUpload(event, false)">
+                    </label>
+                </div>
+
+                <!-- Upload Scan Progress -->
+                <div id="wardrobeScanProgress" class="hidden bg-bgMain hairline rounded-xl px-3 py-2 flex items-center gap-2.5 text-[11.5px] text-champagneSoft">
+                    <span class="w-3.5 h-3.5 rounded-full border-2 border-white/20 border-t-champagne animate-spin shrink-0"></span>
+                    <span id="wardrobeScanText">Photo analyze ho rahi hai...</span>
+                </div>
+            </div>
+
+            <!-- Subtle Sample Banner -->
+            <div id="sampleBanner" class="hidden bg-amber-500/10 border border-amber-400/25 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <p class="text-[11px] text-amber-200/90 leading-snug">Demo ke liye starter kapde loaded hain. Apne real kapde add karne par hata dein.</p>
+                <button type="button" onclick="clearSampleItems()" class="shrink-0 text-[11px] font-bold text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 px-2.5 py-1.5 rounded-lg transition-colors">
+                    Sample Hatao
+                </button>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="relative">
+                <svg class="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
+                <input id="wardrobeSearch" type="text" oninput="renderWardrobeGrid()" placeholder="Search kapde (black, kurta, shoes, winter...)" class="w-full bg-surface hairline rounded-xl pl-9 pr-3 py-2 text-xs text-ink placeholder-muted/75 focus:outline-none focus:border-champagne/50">
+            </div>
+
+            <!-- Filter Chips -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="wardrobeFilterChips">
+                <button type="button" data-filter="All" onclick="setWardrobeFilter('All', this)" class="w-chip bg-champagne text-bgMain font-bold text-[11px] px-3 py-1.5 rounded-full shrink-0 transition-all">All</button>
+                <button type="button" data-filter="Forgotten" onclick="setWardrobeFilter('Forgotten', this)" class="w-chip bg-surface hairline text-rose-300 font-semibold text-[11px] px-3 py-1.5 rounded-full shrink-0 transition-all">Forgotten (14+d)</button>
+                <button type="button" data-filter="Top" onclick="setWardrobeFilter('Top', this)" class="w-chip bg-surface hairline text-muted font-medium text-[11px] px-3 py-1.5 rounded-full shrink-0 transition-all">Top</button>
+                <button type="button" data-filter="Bottom" onclick="setWardrobeFilter('Bottom', this)" class="w-chip bg-surface hairline text-muted font-medium text-[11px] px-3 py-1.5 rounded-full shrink-0 transition-all">Bottom</button>
+                <button type="button" data-filter="Layer / Jacket" onclick="setWardrobeFilter('Layer / Jacket', this)" class="w-chip bg-surface hairline text-muted font-medium text-[11px] px-3 py-1.5 rounded-full shrink-0 transition-all">Layer</button>
+                <button type="button" data-filter="Ethnic" onclick="setWardrobeFilter('Ethnic', this)" class="w-chip bg-surface hairline text-muted font-medium text-[11px] px-3 py-1.5 rounded-full shrink-0 transition-all">Ethnic</button>
+                <button type="button" data-filter="Footwear" onclick="setWardrobeFilter('Footwear', this)" class="w-chip bg-surface hairline text-muted font-medium text-[11px] px-3 py-1.5 rounded-full shrink-0 transition-all">Footwear</button>
+                <button type="button" data-filter="Accessory" onclick="setWardrobeFilter('Accessory', this)" class="w-chip bg-surface hairline text-muted font-medium text-[11px] px-3 py-1.5 rounded-full shrink-0 transition-all">Accessory</button>
+            </div>
+
+            <!-- Wardrobe Grid -->
+            <div id="wardrobeGrid" class="grid grid-cols-2 gap-3">
+                <!-- Dynamically rendered -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="wardrobeEmpty" class="hidden bg-surface hairline rounded-2xl p-8 text-center space-y-2.5">
+                <p class="text-3xl">👕</p>
+                <h3 class="text-sm font-bold text-ink">Koi kapda nahi mila</h3>
+                <p class="text-xs text-muted">Upar Camera ya Gallery se apne kapdon ki photo add karein.</p>
+                <button type="button" onclick="loadStarterSamples()" class="mt-1 text-xs font-semibold text-champagne bg-elevated hairline px-3.5 py-2 rounded-xl">Starter Samples Load Karein</button>
+            </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- TAB 3: HISTORY & FORGOTTEN STATS                         -->
+        <!-- ======================================================= -->
+        <section id="view-history" class="hidden flex-1 overflow-y-auto px-3.5 py-4 pb-10 space-y-4">
+            <!-- Stats Strip -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <div class="bg-surface hairline rounded-2xl p-3">
+                    <p class="text-[10.5px] text-muted uppercase tracking-wide font-medium">Total Kapde</p>
+                    <p id="statTotal" class="text-xl font-extrabold text-ink mt-1">0</p>
+                </div>
+                <div class="bg-surface hairline rounded-2xl p-3">
+                    <p class="text-[10.5px] text-muted uppercase tracking-wide font-medium">Wardrobe Used</p>
+                    <p id="statUsedPct" class="text-xl font-extrabold text-emerald-400 mt-1">0%</p>
+                </div>
+                <div class="bg-surface hairline rounded-2xl p-3">
+                    <p class="text-[10.5px] text-muted uppercase tracking-wide font-medium">Never Worn</p>
+                    <p id="statNeverWorn" class="text-xl font-extrabold text-rose-400 mt-1">0</p>
+                </div>
+                <div class="bg-surface hairline rounded-2xl p-3">
+                    <p class="text-[10.5px] text-muted uppercase tracking-wide font-medium">Outfits Logged</p>
+                    <p id="statLogged" class="text-xl font-extrabold text-champagne mt-1">0</p>
+                </div>
+            </div>
+
+            <!-- Forgotten Clothes Alert -->
+            <div id="forgottenAlertBox" class="bg-surface hairline rounded-2xl p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-bold text-rose-300 flex items-center gap-1.5">
+                        <span>🕰️</span> Almari Mein Bhule Hue Kapde
+                    </h3>
+                    <span class="text-[10px] text-muted">Top 3 Unused</span>
+                </div>
+                <div id="forgottenTopList" class="space-y-2">
+                    <!-- Dynamic -->
+                </div>
+            </div>
+
+            <!-- Outfit Log Timeline -->
+            <div class="space-y-2.5">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-muted px-1">Outfit Log Timeline</h3>
+                <div id="historyTimeline" class="space-y-2.5">
+                    <!-- Dynamic -->
+                </div>
+                <div id="historyEmpty" class="hidden bg-surface hairline rounded-2xl p-7 text-center space-y-1.5">
+                    <p class="text-2xl">📅</p>
+                    <p class="text-xs font-semibold text-ink">Abhi koi outfit log nahi hua</p>
+                    <p class="text-[11px] text-muted">Stylist chat mein jab aap <b>"✅ Ye Pehnunga"</b> tap karenge, wo yahan save ho jayega.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- ======================================================= -->
+    <!-- MODAL: EDIT / ADD CLOTHING ITEM                          -->
+    <!-- ======================================================= -->
+    <div id="itemModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-surface hairline rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[90dvh] overflow-y-auto p-4 pb-6 space-y-3.5 shadow-2xl">
+            <div class="flex items-center justify-between pb-2 hairline-b">
+                <h3 id="itemModalTitle" class="text-sm font-bold text-ink">Kapde Ki Details</h3>
+                <button type="button" onclick="closeItemModal()" class="w-7 h-7 rounded-lg bg-elevated text-muted hover:text-ink flex items-center justify-center text-xs">✕</button>
+            </div>
+            <input type="hidden" id="editId">
+            <div class="flex items-center gap-3">
+                <img id="editPreviewImg" src="" alt="Garment" class="w-20 h-20 rounded-2xl object-cover bg-bgMain hairline shrink-0">
+                <div class="flex-1 space-y-2 min-w-0">
+                    <div>
+                        <label class="block text-[10.5px] text-muted mb-1">Item Name</label>
+                        <input id="editName" type="text" class="w-full bg-bgMain hairline rounded-xl px-3 py-2 text-xs text-ink focus:outline-none focus:border-champagne/60">
+                    </div>
+                    <div>
+                        <label class="block text-[10.5px] text-muted mb-1">Category</label>
+                        <select id="editCategory" class="w-full bg-bgMain hairline rounded-xl px-3 py-2 text-xs text-ink focus:outline-none focus:border-champagne/60">
+                            <option value="Top">Top</option>
+                            <option value="Bottom">Bottom</option>
+                            <option value="Layer / Jacket">Layer / Jacket</option>
+                            <option value="Ethnic">Ethnic</option>
+                            <option value="Footwear">Footwear</option>
+                            <option value="Accessory">Accessory</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[10.5px] text-muted mb-1">Primary Color</label>
+                    <input id="editColor" type="text" class="w-full bg-bgMain hairline rounded-xl px-3 py-2 text-xs text-ink focus:outline-none focus:border-champagne/60">
+                </div>
+                <div>
+                    <label class="block text-[10.5px] text-muted mb-1">Warmth / Season</label>
+                    <select id="editSeason" class="w-full bg-bgMain hairline rounded-xl px-3 py-2 text-xs text-ink focus:outline-none focus:border-champagne/60">
+                        <option value="All Season">All Season</option>
+                        <option value="Winter">Winter</option>
+                        <option value="Summer">Summer</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-[10.5px] text-muted mb-1.5">Occasion Tags (tap to toggle)</label>
+                <div id="editTagsContainer" class="flex flex-wrap gap-1.5">
+                    <!-- Dynamic tag pills -->
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[10.5px] text-muted mb-1">Last Worn</label>
+                    <select id="editLastWornPreset" class="w-full bg-bgMain hairline rounded-xl px-3 py-2 text-xs text-ink focus:outline-none focus:border-champagne/60">
+                        <option value="never">Never Worn</option>
+                        <option value="45">45+ days ago</option>
+                        <option value="25">25 days ago</option>
+                        <option value="15">15 days ago</option>
+                        <option value="7">7 days ago</option>
+                        <option value="2">2 days ago</option>
+                        <option value="0">Worn Today</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10.5px] text-muted mb-1">Notes</label>
+                    <input id="editNotes" type="text" placeholder="e.g. slim fit, comfy" class="w-full bg-bgMain hairline rounded-xl px-3 py-2 text-xs text-ink focus:outline-none focus:border-champagne/60">
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-2">
+                <button type="button" onclick="deleteEditingItem()" class="text-xs font-semibold text-rose-400 bg-rose-500/15 hover:bg-rose-500/25 px-3.5 py-2.5 rounded-xl transition-colors">Delete</button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeItemModal()" class="text-xs font-semibold text-muted bg-elevated px-3.5 py-2.5 rounded-xl">Cancel</button>
+                    <button type="button" onclick="saveEditingItem()" class="text-xs font-bold gold-btn px-5 py-2.5 rounded-xl">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================= -->
+    <!-- MODAL: SWAP SINGLE ITEM FROM OUTFIT                      -->
+    <!-- ======================================================= -->
+    <div id="swapModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-surface hairline rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[82dvh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between p-4 pb-3 hairline-b">
+                <div>
+                    <h3 class="text-sm font-bold text-ink">Item Badlo (Swap Piece)</h3>
+                    <p id="swapModalSub" class="text-[11px] text-muted mt-0.5">Koi dusra matching kapda chuno</p>
+                </div>
+                <button type="button" onclick="closeSwapModal()" class="w-7 h-7 rounded-lg bg-elevated text-muted hover:text-ink flex items-center justify-center text-xs">✕</button>
+            </div>
+            <div id="swapOptionsGrid" class="flex-1 overflow-y-auto p-3.5 grid grid-cols-2 gap-2.5">
+                <!-- Dynamic replacement items -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================= -->
+    <!-- MODAL: SETTINGS (EXPORT/IMPORT, API KEY, COOLDOWN)       -->
+    <!-- ======================================================= -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-surface hairline rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[88dvh] overflow-y-auto p-4 pb-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between pb-2.5 hairline-b">
+                <h3 class="text-sm font-bold text-ink">Settings & Backup</h3>
+                <button type="button" onclick="closeSettingsModal()" class="w-7 h-7 rounded-lg bg-elevated text-muted hover:text-ink flex items-center justify-center text-xs">✕</button>
+            </div>
+
+            <!-- Prioritize Forgotten Toggle -->
+            <div class="flex items-center justify-between gap-3 bg-bgMain hairline rounded-2xl p-3">
+                <div>
+                    <p class="text-xs font-semibold text-ink">Prioritize Forgotten Clothes</p>
+                    <p class="text-[11px] text-muted mt-0.5">Never worn aur purane kapde pehle suggest honge</p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input type="checkbox" id="settingPrioritize" class="sr-only peer" onchange="saveSettings()">
+                    <div class="w-10 h-5.5 h-[22px] bg-white/15 rounded-full peer peer-checked:bg-champagne after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-[18px]"></div>
+                </label>
+            </div>
+
+            <!-- Repeat Cooldown Slider -->
+            <div class="bg-bgMain hairline rounded-2xl p-3 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="font-semibold text-ink">Repeat Cooldown Days</span>
+                    <span id="cooldownValueLabel" class="font-bold text-champagne">3 days</span>
+                </div>
+                <input id="settingCooldown" type="range" min="1" max="10" value="3" oninput="document.getElementById('cooldownValueLabel').textContent = this.value + ' days'; saveSettings();" class="w-full accent-[#E3BA6B]">
+                <p class="text-[10.5px] text-muted">Itne din tak pehne gaye kapde dobara suggest nahi honge.</p>
+            </div>
+
+            <!-- Optional Gemini API Key -->
+            <div class="bg-bgMain hairline rounded-2xl p-3 space-y-2">
+                <label for="settingApiKey" class="block text-xs font-semibold text-ink">Optional Gemini API Key</label>
+                <input id="settingApiKey" type="password" placeholder="AIza... (optional for GitHub Pages)" onchange="saveSettings()" class="w-full bg-surface hairline rounded-xl px-3 py-2 text-xs text-ink placeholder-muted/60 focus:outline-none focus:border-champagne/60">
+                <p class="text-[10.5px] text-muted leading-snug">Sirf standalone GitHub/Vercel hosting par optional hai. Local save rehta hai. Bina key ke bhi Smart Hinglish Engine mast kaam karta hai!</p>
+            </div>
+
+            <!-- Backup Export / Import -->
+            <div class="bg-bgMain hairline rounded-2xl p-3 space-y-2.5">
+                <p class="text-xs font-semibold text-ink">Wardrobe Backup (.json)</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="exportBackupJson()" class="bg-elevated hover:bg-white/10 hairline text-xs font-semibold text-ink py-2 rounded-xl transition-colors">Export Backup</button>
+                    <label for="importBackupInput" class="cursor-pointer bg-elevated hover:bg-white/10 hairline text-xs font-semibold text-champagne py-2 rounded-xl text-center transition-colors">
+                        Import Backup
+                        <input id="importBackupInput" type="file" accept="application/json" class="hidden" onchange="importBackupJson(event)">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Sample / Reset Actions -->
+            <div class="flex items-center justify-between gap-2 pt-1">
+                <button type="button" onclick="clearSampleItems(); closeSettingsModal();" class="text-xs font-semibold text-amber-300 bg-amber-500/10 border border-amber-400/25 px-3 py-2 rounded-xl">Clear Samples</button>
+                <button type="button" onclick="resetAllData()" class="text-xs font-semibold text-rose-300 bg-rose-500/10 border border-rose-400/25 px-3 py-2 rounded-xl">Reset All</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. CONSTANTS, SETTINGS & STATE
+        // =========================================================================
+        const DB_NAME = "wardrobe_ai_db_v2";
+        const DB_VERSION = 1;
+        const STORE_ITEMS = "items";
+        const STORE_HISTORY = "history";
+        const SETTINGS_KEY = "wardrobe_ai_settings_v2";
+        const FALLBACK_ITEMS_KEY = "wardrobe_ai_fallback_items_v2";
+        const FALLBACK_HIST_KEY = "wardrobe_ai_fallback_hist_v2";
+
+        const ALL_OCCASION_TAGS = ["Casual", "Smart Casual", "Party", "Festive", "Winter", "College", "Travel", "Sports"];
+
+        let dbInstance = null;
+        let useLocalFallback = false;
+
+        let wardrobe = [];
+        let historyLog = [];
+        let settings = {
+            prioritizeForgotten: true,
+            cooldownDays: 3,
+            geminiApiKey: ""
+        };
+
+        let activeWardrobeFilter = "All";
+        let editSelectedTags = [];
+
+        // Multi-turn Chat Session State (Slot Tracking)
+        let chatMessages = [];
+        let chatContext = createEmptyContext();
+        let activeOutfitByMsgId = {}; // msgId -> outfit object
+        let lastSuggestedIds = [];
+        let swapTargetMsgId = null;
+        let swapTargetItemId = null;
+
+        function createEmptyContext() {
+            return {
+                destination: null,      // 'market_friends' | 'mall_cafe' | 'shaadi_festive' | 'party_date' | 'office_college' | 'travel_sports' | null
+                occasionLabel: null,
+                weather: null,          // 'winter' | 'normal' | 'summer' | null
+                timeOfDay: null,        // 'day' | 'night' | null
+                vibe: null,             // 'simple' | 'smart' | 'stylish' | 'ethnic' | null
+                specificRequest: null,  // e.g. forced item or color
+                askedFollowUp: false,
+                rawNotes: []
+            };
+        }
+
+        // =========================================================================
+        // 2. INDEXEDDB STORAGE LAYER (WITH LOCALSTORAGE FALLBACK)
+        // =========================================================================
+        function initDB() {
+            return new Promise((resolve) => {
+                if (!window.indexedDB) {
+                    useLocalFallback = true;
+                    resolve(false);
+                    return;
+                }
+                const req = indexedDB.open(DB_NAME, DB_VERSION);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(STORE_ITEMS)) {
+                        db.createObjectStore(STORE_ITEMS, { keyPath: "id" });
+                    }
+                    if (!db.objectStoreNames.contains(STORE_HISTORY)) {
+                        db.createObjectStore(STORE_HISTORY, { keyPath: "id" });
+                    }
+                };
+                req.onsuccess = (e) => {
+                    dbInstance = e.target.result;
+                    resolve(true);
+                };
+                req.onerror = () => {
+                    useLocalFallback = true;
+                    resolve(false);
+                };
+            });
+        }
+
+        async function dbGetAll(storeName) {
+            if (useLocalFallback || !dbInstance) {
+                const key = storeName === STORE_ITEMS ? FALLBACK_ITEMS_KEY : FALLBACK_HIST_KEY;
+                try { return JSON.parse(localStorage.getItem(key) || "[]"); } catch { return []; }
+            }
+            return new Promise((resolve) => {
+                const tx = dbInstance.transaction(storeName, "readonly");
+                const req = tx.objectStore(storeName).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => resolve([]);
+            });
+        }
+
+        async function dbPut(storeName, obj) {
+            if (useLocalFallback || !dbInstance) {
+                const list = storeName === STORE_ITEMS ? wardrobe : historyLog;
+                const key = storeName === STORE_ITEMS ? FALLBACK_ITEMS_KEY : FALLBACK_HIST_KEY;
+                try { localStorage.setItem(key, JSON.stringify(list)); } catch {}
+                return;
+            }
+            return new Promise((resolve) => {
+                const tx = dbInstance.transaction(storeName, "readwrite");
+                tx.objectStore(storeName).put(obj);
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => resolve(false);
+            });
+        }
+
+        async function dbDelete(storeName, id) {
+            if (useLocalFallback || !dbInstance) {
+                const list = storeName === STORE_ITEMS ? wardrobe : historyLog;
+                const key = storeName === STORE_ITEMS ? FALLBACK_ITEMS_KEY : FALLBACK_HIST_KEY;
+                try { localStorage.setItem(key, JSON.stringify(list)); } catch {}
+                return;
+            }
+            return new Promise((resolve) => {
+                const tx = dbInstance.transaction(storeName, "readwrite");
+                tx.objectStore(storeName).delete(id);
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => resolve(false);
+            });
+        }
+
+        async function dbClear(storeName) {
+            if (useLocalFallback || !dbInstance) {
+                const key = storeName === STORE_ITEMS ? FALLBACK_ITEMS_KEY : FALLBACK_HIST_KEY;
+                localStorage.removeItem(key);
+                return;
+            }
+            return new Promise((resolve) => {
+                const tx = dbInstance.transaction(storeName, "readwrite");
+                tx.objectStore(storeName).clear();
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => resolve(false);
+            });
+        }
+
+        // =========================================================================
+        // 3. CRISP INLINE SVG STARTER GARMENT ILLUSTRATIONS (11 ITEMS)
+        // =========================================================================
+        function svgToDataUrl(svgString) {
+            return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svgString.trim());
+        }
+
+        function garmentSvg(type, mainColor, accentColor, subColor = "#1F2937") {
+            let art = "";
+            if (type === "sweatshirt") {
+                art = `
+                <path d="M58 42 L82 32 L118 32 L142 42 L176 92 L152 108 L138 82 L138 172 Q100 178 62 172 L62 82 L48 108 L24 92 Z" fill="${mainColor}" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+                <path d="M80 32 Q100 50 120 32" fill="none" stroke="${accentColor}" stroke-width="5" stroke-linecap="round"/>
+                <rect x="62" y="160" width="76" height="12" rx="4" fill="${accentColor}" opacity="0.85"/>
+                <path d="M48 108 L28 96 M152 108 L172 96" stroke="${accentColor}" stroke-width="5" stroke-linecap="round"/>`;
+            } else if (type === "shirt") {
+                art = `
+                <path d="M62 38 L85 28 L115 28 L138 38 L170 88 L148 100 L135 76 L134 174 L66 174 L65 76 L52 100 L30 88 Z" fill="${mainColor}" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+                <path d="M85 28 L100 52 L80 56 Z M115 28 L100 52 L120 56 Z" fill="${accentColor}" stroke="rgba(0,0,0,0.15)" stroke-width="1"/>
+                <line x1="100" y1="52" x2="100" y2="174" stroke="rgba(0,0,0,0.14)" stroke-width="2"/>
+                <circle cx="100" cy="72" r="2.2" fill="#94A3B8"/><circle cx="100" cy="96" r="2.2" fill="#94A3B8"/><circle cx="100" cy="120" r="2.2" fill="#94A3B8"/><circle cx="100" cy="144" r="2.2" fill="#94A3B8"/>`;
+            } else if (type === "polo") {
+                art = `
+                <path d="M62 42 L84 30 L116 30 L138 42 L166 78 L144 92 L134 74 L134 168 L66 168 L66 74 L56 92 L34 78 Z" fill="${mainColor}" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>
+                <path d="M84 30 L100 54 L116 30" fill="none" stroke="${accentColor}" stroke-width="4"/>
+                <rect x="96" y="48" width="8" height="32" rx="3" fill="${accentColor}"/>
+                <circle cx="100" cy="58" r="1.8" fill="#E3BA6B"/><circle cx="100" cy="70" r="1.8" fill="#E3BA6B"/>`;
+            } else if (type === "jacket") {
+                art = `
+                <path d="M56 38 L82 28 L118 28 L144 38 L178 96 L152 110 L138 78 L138 170 L62 170 L62 78 L48 110 L22 96 Z" fill="${mainColor}" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+                <path d="M80 28 Q100 44 120 28" fill="none" stroke="${subColor}" stroke-width="8" stroke-linecap="round"/>
+                <line x1="100" y1="36" x2="100" y2="170" stroke="#D1D5DB" stroke-width="3" stroke-dasharray="4 2"/>
+                <rect x="62" y="160" width="76" height="10" rx="3" fill="${subColor}"/>
+                <path d="M72 118 L86 132 M128 118 L114 132" stroke="${accentColor}" stroke-width="4" stroke-linecap="round"/>`;
+            } else if (type === "kurta") {
+                art = `
+                <path d="M62 32 L85 24 L115 24 L138 32 L170 86 L148 98 L134 72 L140 184 Q100 188 60 184 L66 72 L52 98 L30 86 Z" fill="${mainColor}" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
+                <rect x="93" y="26" width="14" height="58" rx="4" fill="none" stroke="${accentColor}" stroke-width="3"/>
+                <line x1="100" y1="28" x2="100" y2="82" stroke="${accentColor}" stroke-width="2"/>
+                <circle cx="100" cy="40" r="2" fill="${accentColor}"/><circle cx="100" cy="54" r="2" fill="${accentColor}"/><circle cx="100" cy="68" r="2" fill="${accentColor}"/>`;
+            } else if (type === "pants" || type === "jeans" || type === "cargo") {
+                art = `
+                <path d="M62 28 L138 28 L148 182 L112 182 L100 84 L88 182 L52 182 Z" fill="${mainColor}" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+                <rect x="62" y="28" width="76" height="12" rx="3" fill="${accentColor}" opacity="0.65"/>
+                <line x1="100" y1="40" x2="100" y2="74" stroke="rgba(255,255,255,0.2)" stroke-width="2"/>
+                ${type === "cargo" ? `<rect x="54" y="88" width="16" height="28" rx="3" fill="${accentColor}"/><rect x="130" y="88" width="16" height="28" rx="3" fill="${accentColor}"/>` : ""}`;
+            } else if (type === "sneakers") {
+                art = `
+                <g transform="translate(0,18)">
+                    <path d="M28 118 Q52 110 74 78 L98 78 L112 98 Q145 104 172 112 L172 132 L28 132 Z" fill="${mainColor}" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+                    <rect x="26" y="126" width="148" height="14" rx="7" fill="${accentColor}"/>
+                    <path d="M88 86 L104 82 M94 94 L110 90 M100 102 L116 98" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
+                </g>`;
+            } else if (type === "loafers") {
+                art = `
+                <g transform="translate(0,22)">
+                    <path d="M28 112 Q52 114 76 88 L112 88 Q146 98 172 108 L172 126 L28 126 Z" fill="${mainColor}" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+                    <path d="M26 122 L174 122 L170 134 L30 134 Z" fill="${accentColor}"/>
+                    <rect x="76" y="96" width="38" height="10" rx="5" fill="${subColor}"/>
+                </g>`;
+            } else if (type === "watch") {
+                art = `
+                <rect x="82" y="20" width="36" height="160" rx="10" fill="${subColor}" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
+                <circle cx="100" cy="100" r="38" fill="${accentColor}" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+                <circle cx="100" cy="100" r="31" fill="${mainColor}"/>
+                <line x1="100" y1="100" x2="100" y2="80" stroke="#E3BA6B" stroke-width="3" stroke-linecap="round"/>
+                <line x1="100" y1="100" x2="116" y2="106" stroke="#F4F5F8" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="100" cy="100" r="3" fill="#E3BA6B"/>`;
+            }
+
+            return svgToDataUrl(`
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 205">
+                    <defs>
+                        <radialGradient id="g" cx="50%" cy="42%" r="60%">
+                            <stop offset="0%" stop-color="#232836"/>
+                            <stop offset="100%" stop-color="#12151C"/>
+                        </radialGradient>
+                    </defs>
+                    <rect width="200" height="205" fill="url(#g)"/>
+                    ${art}
+                </svg>
+            `);
+        }
+
+        function getStarterItems() {
+            const now = Date.now();
+            const d = 24 * 60 * 60 * 1000;
+            return [
+                { id: "sample_sweatshirt", name: "Maroon Oversized Sweatshirt", category: "Top", color: "Maroon", season: "Winter", tags: ["Casual", "College", "Winter", "Travel"], notes: "Heavy fleece, comfy fit", image: garmentSvg("sweatshirt", "#7C2032", "#591522"), lastWorn: null, wearCount: 0, isSample: true },
+                { id: "sample_oxford", name: "White Oxford Shirt", category: "Top", color: "White", season: "All Season", tags: ["Smart Casual", "Party", "College"], notes: "Crisp cotton button-down", image: garmentSvg("shirt", "#F3F4F6", "#E5E7EB"), lastWorn: now - 31 * d, wearCount: 2, isSample: true },
+                { id: "sample_polo", name: "Black Polo T-Shirt", category: "Top", color: "Black", season: "All Season", tags: ["Casual", "Smart Casual", "College"], notes: "Regular daily wear", image: garmentSvg("polo", "#1F242D", "#111419"), lastWorn: now - 2 * d, wearCount: 6, isSample: true },
+                { id: "sample_bomber", name: "Olive Bomber Jacket", category: "Layer / Jacket", color: "Olive Green", season: "Winter", tags: ["Casual", "Smart Casual", "Winter", "Travel", "Party"], notes: "Warm stylish outer layer", image: garmentSvg("jacket", "#4A593D", "#607051", "#252E1E"), lastWorn: null, wearCount: 0, isSample: true },
+                { id: "sample_kurta", name: "Navy Festive Kurta", category: "Ethnic", color: "Navy Blue", season: "All Season", tags: ["Festive", "Party", "Winter"], notes: "Shaadi & family function look", image: garmentSvg("kurta", "#1E3254", "#E3BA6B"), lastWorn: now - 48 * d, wearCount: 1, isSample: true },
+                { id: "sample_chinos", name: "Beige Chinos", category: "Bottom", color: "Beige", season: "All Season", tags: ["Smart Casual", "Festive", "Party", "College"], notes: "Slim tapered clean look", image: garmentSvg("pants", "#CBB799", "#A89375"), lastWorn: now - 26 * d, wearCount: 2, isSample: true },
+                { id: "sample_jeans", name: "Charcoal Slim Jeans", category: "Bottom", color: "Charcoal Grey", season: "All Season", tags: ["Casual", "Smart Casual", "Party", "Winter"], notes: "Daily go-to denim", image: garmentSvg("jeans", "#374151", "#1F2937"), lastWorn: now - 1 * d, wearCount: 8, isSample: true },
+                { id: "sample_cargo", name: "Dark Blue Cargo Pants", category: "Bottom", color: "Dark Blue", season: "All Season", tags: ["Casual", "Travel", "College", "Winter"], notes: "Relaxed multi-pocket fit", image: garmentSvg("cargo", "#22344D", "#172538"), lastWorn: now - 19 * d, wearCount: 1, isSample: true },
+                { id: "sample_sneakers", name: "White Clean Sneakers", category: "Footwear", color: "White", season: "All Season", tags: ["Casual", "Smart Casual", "College", "Travel"], notes: "Minimal versatile sneakers", image: garmentSvg("sneakers", "#F3F4F6", "#CBD5E1"), lastWorn: now - 3 * d, wearCount: 7, isSample: true },
+                { id: "sample_loafers", name: "Brown Suede Loafers", category: "Footwear", color: "Brown", season: "All Season", tags: ["Festive", "Party", "Smart Casual"], notes: "Great with kurta & chinos", image: garmentSvg("loafers", "#6E4732", "#3B2418", "#4A2E20"), lastWorn: now - 45 * d, wearCount: 1, isSample: true },
+                { id: "sample_watch", name: "Black Analog Watch", category: "Accessory", color: "Black & Gold", season: "All Season", tags: ["Smart Casual", "Party", "Festive", "Casual"], notes: "Classic everyday dial", image: garmentSvg("watch", "#111318", "#333A48", "#1C1F26"), lastWorn: now - 15 * d, wearCount: 3, isSample: true }
+            ];
+        }
+
+        // =========================================================================
+        // 4. BOOTSTRAP APP
+        // =========================================================================
+        window.addEventListener("DOMContentLoaded", async () => {
+            loadSettings();
+            await initDB();
+            wardrobe = await dbGetAll(STORE_ITEMS);
+            historyLog = await dbGetAll(STORE_HISTORY);
+
+            if (wardrobe.length === 0) {
+                wardrobe = getStarterItems();
+                for (const it of wardrobe) await dbPut(STORE_ITEMS, it);
+            }
+
+            // Sort history newest first
+            historyLog.sort((a, b) => b.timestamp - a.timestamp);
+
+            setupVoiceSupport();
+            updateCountsAndStats();
+            renderWardrobeGrid();
+            renderHistoryView();
+            initStylistGreeting();
+        });
+
+        function loadSettings() {
+            try {
+                const raw = localStorage.getItem(SETTINGS_KEY);
+                if (raw) settings = { ...settings, ...JSON.parse(raw) };
+            } catch {}
+            document.getElementById("settingPrioritize").checked = settings.prioritizeForgotten;
+            document.getElementById("settingCooldown").value = settings.cooldownDays;
+            document.getElementById("cooldownValueLabel").textContent = `${settings.cooldownDays} days`;
+            document.getElementById("settingApiKey").value = settings.geminiApiKey || "";
+        }
+
+        function saveSettings() {
+            settings.prioritizeForgotten = document.getElementById("settingPrioritize").checked;
+            settings.cooldownDays = parseInt(document.getElementById("settingCooldown").value, 10) || 3;
+            settings.geminiApiKey = document.getElementById("settingApiKey").value.trim();
+            try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch {}
+        }
+
+        // =========================================================================
+        // 5. NAVIGATION, TOASTS & VOICE INPUT
+        // =========================================================================
+        function switchTab(tab) {
+            ["stylist", "wardrobe", "history"].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add("hidden");
+                const btn = document.getElementById(`tabBtn-${t}`);
+                btn.classList.remove("bg-elevated", "text-champagne", "shadow-sm");
+                btn.classList.add("text-muted");
+            });
+            document.getElementById(`view-${tab}`).classList.remove("hidden");
+            const active = document.getElementById(`tabBtn-${tab}`);
+            active.classList.add("bg-elevated", "text-champagne", "shadow-sm");
+            active.classList.remove("text-muted");
+
+            if (tab === "wardrobe") renderWardrobeGrid();
+            if (tab === "history") renderHistoryView();
+        }
+
+        let toastTimeout = null;
+        function showToast(text, icon = "✨") {
+            const el = document.getElementById("toast");
+            document.getElementById("toastText").textContent = text;
+            document.getElementById("toastIcon").textContent = icon;
+            el.classList.remove("opacity-0", "-translate-y-2");
+            el.classList.add("opacity-100", "translate-y-0");
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                el.classList.add("opacity-0", "-translate-y-2");
+                el.classList.remove("opacity-100", "translate-y-0");
+            }, 3000);
+        }
+
+        let recognition = null;
+        let isListening = false;
+        function setupVoiceSupport() {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) return;
+            document.getElementById("micBtn").classList.remove("hidden");
+            recognition = new SpeechRec();
+            recognition.lang = "hi-IN";
+            recognition.interimResults = false;
+            recognition.onresult = (e) => {
+                const transcript = e.results?.[0]?.[0]?.transcript || "";
+                if (transcript) {
+                    const input = document.getElementById("chatInput");
+                    input.value = (input.value + " " + transcript).trim();
+                    input.focus();
+                }
+            };
+            recognition.onend = () => {
+                isListening = false;
+                document.getElementById("micBtn").classList.remove("bg-rose-500/20", "text-rose-400");
+            };
+            recognition.onerror = () => { isListening = false; };
+        }
+
+        function toggleVoiceInput() {
+            if (!recognition) return;
+            if (isListening) {
+                recognition.stop();
+                isListening = false;
+            } else {
+                try {
+                    recognition.start();
+                    isListening = true;
+                    document.getElementById("micBtn").classList.add("bg-rose-500/20", "text-rose-400");
+                    showToast("Sun raha hoon... bolo!", "🎙️");
+                } catch {}
+            }
+        }
+
+        // =========================================================================
+        // 6. FRESHNESS & STATS HELPERS
+        // =========================================================================
+        function daysSince(ts) {
+            if (!ts) return null;
+            return Math.max(0, Math.floor((Date.now() - ts) / (1000 * 60 * 60 * 24)));
+        }
+
+        function getFreshnessBadge(ts) {
+            const days = daysSince(ts);
+            if (days === null) {
+                return { text: "Never Worn", cls: "bg-rose-500/20 text-rose-300 border-rose-400/35", forgotten: true, recent: false };
+            }
+            if (days === 0) {
+                return { text: "Worn Today", cls: "bg-emerald-500/20 text-emerald-300 border-emerald-400/35", forgotten: false, recent: true };
+            }
+            if (days < settings.cooldownDays) {
+                return { text: `${days}d ago`, cls: "bg-white/10 text-muted border-white/15", forgotten: false, recent: true };
+            }
+            if (days >= 30) {
+                return { text: `${days}d ago`, cls: "bg-rose-500/20 text-rose-300 border-rose-400/35", forgotten: true, recent: false };
+            }
+            if (days >= 14) {
+                return { text: `${days}d ago`, cls: "bg-amber-500/20 text-amber-300 border-amber-400/35", forgotten: true, recent: false };
+            }
+            return { text: `${days}d ago`, cls: "bg-emerald-500/15 text-emerald-200 border-emerald-400/25", forgotten: false, recent: false };
+        }
+
+        function updateCountsAndStats() {
+            const total = wardrobe.length;
+            const neverWorn = wardrobe.filter(i => !i.lastWorn).length;
+            const usedCount = wardrobe.filter(i => i.lastWorn !== null && i.lastWorn !== undefined).length;
+            const pct = total > 0 ? Math.round((usedCount / total) * 100) : 0;
+
+            document.getElementById("navWardrobeCount").textContent = total;
+            document.getElementById("statTotal").textContent = total;
+            document.getElementById("statUsedPct").textContent = pct + "%";
+            document.getElementById("statNeverWorn").textContent = neverWorn;
+            document.getElementById("statLogged").textContent = historyLog.length;
+
+            const hasSamples = wardrobe.some(i => i.isSample);
+            document.getElementById("sampleBanner").classList.toggle("hidden", !hasSamples);
+        }
+
+        // =========================================================================
+        // 7. GEMINI API WRAPPER (SAFE FOR BOTH BUILT-IN ENV & GITHUB PAGES)
+        // =========================================================================
+        async function callGemini(payload, timeoutMs = 12000) {
+            const key = settings.geminiApiKey || "";
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(key)}`;
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                const res = await fetch(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload),
+                    signal: controller.signal
+                });
+                clearTimeout(timer);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return await res.json();
+            } catch (e) {
+                clearTimeout(timer);
+                throw e;
+            }
+        }
+
+        // =========================================================================
+        // 8. CHAT-FIRST CONVERSATIONAL STYLIST ENGINE
+        // =========================================================================
+        function initStylistGreeting() {
+            chatMessages = [];
+            chatContext = createEmptyContext();
+            activeOutfitByMsgId = {};
+            lastSuggestedIds = [];
+            document.getElementById("chatMessages").innerHTML = "";
+
+            const forgottenCount = wardrobe.filter(i => getFreshnessBadge(i.lastWorn).forgotten).length;
+            const extraLine = forgottenCount > 0
+                ? `Tumhare wardrobe mein **${forgottenCount} kapde** kaafi din se unused pade hain — aaj unhe nikaalte hain! 😊`
+                : "";
+
+            appendBotMessage(
+                `Hey! Aaj kahan jaane ka plan hai? Seedha batao — main tumhare wardrobe ke bhule-bhatke kapde dhundh kar A-to-Z outfit suggest kar dunga! ${extraLine}`.trim()
+            );
+        }
+
+        function startNewChat() {
+            switchTab("stylist");
+            initStylistGreeting();
+            showToast("Nayi chat start ho gayi!", "💬");
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function formatLiteMarkdown(text) {
+            return escapeHtml(text).replace(/\*\*(.*?)\*\*/g, "<strong class='text-ink font-semibold'>$1</strong>").replace(/\n/g, "<br>");
+        }
+
+        function scrollChatBottom() {
+            const box = document.getElementById("chatMessages");
+            requestAnimationFrame(() => {
+                box.scrollTop = box.scrollHeight;
+            });
+        }
+
+        function appendUserMessage(text, imageUrl = null) {
+            const box = document.getElementById("chatMessages");
+            const el = document.createElement("div");
+            el.className = "flex justify-end msg-animate";
+            el.innerHTML = `
+                <div class="max-w-[82%] bg-champagne text-bgMain rounded-2xl rounded-tr-md px-3.5 py-2.5 text-[13.5px] font-medium leading-snug shadow-sm space-y-2">
+                    ${imageUrl ? `<img src="${imageUrl}" alt="Uploaded" class="w-40 h-40 object-cover rounded-xl border border-black/10">` : ""}
+                    <div>${escapeHtml(text)}</div>
+                </div>`;
+            box.appendChild(el);
+            chatMessages.push({ role: "user", text });
+            scrollChatBottom();
+        }
+
+        function appendBotMessage(text, quickReplies = []) {
+            const box = document.getElementById("chatMessages");
+            const el = document.createElement("div");
+            el.className = "flex flex-col items-start gap-1.5 msg-animate";
+            const repliesHtml = quickReplies.length > 0
+                ? `<div class="flex flex-wrap gap-1.5 pl-1 mt-0.5">
+                    ${quickReplies.slice(0, 3).map(q => `
+                        <button type="button" onclick="sendQuickReply('${escapeHtml(q).replace(/'/g, "\\'")}')" class="text-[11px] font-semibold bg-surface hover:bg-elevated hairline text-champagneSoft px-2.5 py-1 rounded-full transition-colors">
+                            ${escapeHtml(q)}
+                        </button>
+                    `).join("")}
+                   </div>`
+                : "";
+
+            el.innerHTML = `
+                <div class="max-w-[86%] bg-surface hairline rounded-2xl rounded-tl-md px-3.5 py-2.5 text-[13.5px] text-ink/95 leading-relaxed shadow-sm">
+                    ${formatLiteMarkdown(text)}
+                </div>
+                ${repliesHtml}`;
+            box.appendChild(el);
+            chatMessages.push({ role: "model", text });
+            scrollChatBottom();
+        }
+
+        function sendQuickReply(text) {
+            document.getElementById("chatInput").value = text;
+            handleChatSubmit(new Event("submit"));
+        }
+
+        function setTyping(show, label = "Wardrobe check kar raha hoon...") {
+            const el = document.getElementById("chatTyping");
+            document.getElementById("typingLabel").textContent = label;
+            el.classList.toggle("hidden", !show);
+            if (show) scrollChatBottom();
+        }
+
+        async function handleChatSubmit(event) {
+            if (event) event.preventDefault();
+            const input = document.getElementById("chatInput");
+            const text = input.value.trim();
+            if (!text) return;
+
+            input.value = "";
+            input.style.height = "auto";
+            appendUserMessage(text);
+
+            // Check if this is a follow-up edit on the latest outfit
+            const latestMsgIds = Object.keys(activeOutfitByMsgId);
+            const latestMsgId = latestMsgIds[latestMsgIds.length - 1];
+            const lower = text.toLowerCase();
+
+            setTyping(true, "Soch raha hoon...");
+
+            // First try live Gemini conversation (gracefully falls back to smart local Hinglish engine)
+            let handled = false;
+            try {
+                if (latestMsgId && isFollowUpEditCommand(lower)) {
+                    // Handle edit directly with high accuracy
+                    await new Promise(r => setTimeout(r, 420));
+                    handleFollowUpEditLocal(text, latestMsgId);
+                    handled = true;
+                } else {
+                    const aiReply = await tryGeminiStylistTurn(text);
+                    if (aiReply) {
+                        setTyping(false);
+                        if (aiReply.action === "recommend" && aiReply.selectedItemIds?.length) {
+                            const items = aiReply.selectedItemIds.map(id => wardrobe.find(w => w.id === id)).filter(Boolean);
+                            if (items.length >= 2) {
+                                renderOutfitLookbookCard({
+                                    title: aiReply.outfitTitle || "Curated Look For You",
+                                    occasion: aiReply.occasionLabel || chatContext.occasionLabel || "Today's Plan",
+                                    items,
+                                    whyText: aiReply.whyText || "",
+                                    stylingTip: aiReply.stylingTip || ""
+                                });
+                                handled = true;
+                            }
+                        } else if (aiReply.reply) {
+                            appendBotMessage(aiReply.reply, aiReply.quickReplies || []);
+                            handled = true;
+                        }
+                    }
+                }
+            } catch {
+                // Silent fallback to local multi-turn Hinglish engine
+            }
+
+            if (!handled) {
+                await new Promise(r => setTimeout(r, 480));
+                setTyping(false);
+                if (latestMsgId && isFollowUpEditCommand(lower)) {
+                    handleFollowUpEditLocal(text, latestMsgId);
+                } else {
+                    runLocalStylistTurn(text);
+                }
+            } else {
+                setTyping(false);
+            }
+        }
+
+        function isFollowUpEditCommand(lower) {
+            return /(shoes|footwear|joot|sneaker|loafer|jacket|layer|blazer|shirt|kurta|pant|jeans|change|badlo|hata|remove|dusra|aur option|simple|heavy|black wala|white wala|maroon wala|olive wala|navy wala|beige wala)/.test(lower)
+                && Object.keys(activeOutfitByMsgId).length > 0;
+        }
+
+        async function tryGeminiStylistTurn(userText) {
+            // Skip network call quickly if standalone without a key & no runtime injection expected to respond
+            const inventory = wardrobe.map(i => {
+                const f = getFreshnessBadge(i.lastWorn);
+                return {
+                    id: i.id, name: i.name, category: i.category, color: i.color,
+                    season: i.season, tags: i.tags, freshness: f.text,
+                    forgotten: f.forgotten, wornRecently: f.recent
+                };
+            });
+
+            const recentChat = chatMessages.slice(-8).map(m => `${m.role === "user" ? "User" : "Stylist"}: ${m.text}`).join("\n");
+
+            const sys = `You are "Wardrobe AI", a cool, friendly Indian personal stylist chatting in natural Hinglish (Latin script).
+RULES:
+1. If the user's message is vague/short (like "Bhar", "bahar", "ghumne", "shaadi", "party", "special") and you don't yet know destination/time/weather/vibe, DO NOT recommend an outfit yet! Return action="ask" with 1-2 short natural clarifying questions and up to 3 tiny quickReplies.
+2. When you have enough info (or user asks directly for an outfit), return action="recommend" with selectedItemIds from ONLY the inventory below. Prioritize forgotten items (${settings.prioritizeForgotten ? "ON" : "OFF"}) and avoid recently worn items (cooldown ${settings.cooldownDays}d).
+3. Include outfitTitle, occasionLabel, whyText (brief color/occasion Hinglish reasoning), and stylingTip (A-to-Z tuck/sleeve/watch/perfume/hair tip).`;
+
+            const payload = {
+                systemInstruction: { parts: [{ text: sys }] },
+                contents: [{
+                    role: "user",
+                    parts: [{
+                        text: `Conversation so far:\n${recentChat}\n\nLatest user message: "${userText}"\n\nWardrobe Inventory:\n${JSON.stringify(inventory)}`
+                    }]
+                }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            action: { type: "STRING" },
+                            reply: { type: "STRING" },
+                            quickReplies: { type: "ARRAY", items: { type: "STRING" } },
+                            outfitTitle: { type: "STRING" },
+                            occasionLabel: { type: "STRING" },
+                            selectedItemIds: { type: "ARRAY", items: { type: "STRING" } },
+                            whyText: { type: "STRING" },
+                            stylingTip: { type: "STRING" }
+                        },
+                        required: ["action"]
+                    }
+                }
+            };
+
+            const res = await callGemini(payload, 9000);
+            const raw = res?.candidates?.[0]?.content?.parts?.[0]?.text;
+            return raw ? JSON.parse(raw) : null;
+        }
+
+        // Smart Local Multi-Turn Hinglish Stylist Engine (Works 100% offline on GitHub Pages)
+        function parseSlotsFromText(lower) {
+            chatContext.rawNotes.push(lower);
+
+            // Destination / Occasion
+            if (/(shaadi|shadi|barat|baarat|wedding|sangeet|haldi|family function|festive|puja|diwali|eid)/.test(lower)) {
+                chatContext.destination = "shaadi_festive";
+                chatContext.occasionLabel = "Shaadi / Festive";
+            } else if (/(mall|cafe|coffee|movie|date|dinner|restaurant|special|club|party|birthday)/.test(lower)) {
+                chatContext.destination = /party|club|birthday/.test(lower) ? "party_date" : "mall_cafe";
+                chatContext.occasionLabel = /party|club|birthday/.test(lower) ? "Party / Night Out" : "Mall / Cafe / Date";
+            } else if (/(market|dost|friends|gali|chilling|bazar|bazaar|walk|hangout|chai)/.test(lower)) {
+                chatContext.destination = "market_friends";
+                chatContext.occasionLabel = "Friends / Casual Outing";
+            } else if (/(office|college|class|meeting|interview|formal|work)/.test(lower)) {
+                chatContext.destination = "office_college";
+                chatContext.occasionLabel = "College / Smart Casual";
+            } else if (/(travel|trip|gym|sports|drive|ride|long drive)/.test(lower)) {
+                chatContext.destination = "travel_sports";
+                chatContext.occasionLabel = "Travel / Comfort";
+            }
+
+            // Weather / Season
+            if (/(thand|thandi|winter|sardi|cold|fog|december|january|jacket)/.test(lower)) {
+                chatContext.weather = "winter";
+            } else if (/(garmi|summer|hot|dhoop|garam)/.test(lower)) {
+                chatContext.weather = "summer";
+            } else if (/(normal|mild|theek|accha mausam|suhana)/.test(lower)) {
+                chatContext.weather = "normal";
+            }
+
+            // Time of day
+            if (/(raat|night|shaam|evening|dinner)/.test(lower)) {
+                chatContext.timeOfDay = "night";
+            } else if (/(din|subah|morning|dopahar|afternoon|day)/.test(lower)) {
+                chatContext.timeOfDay = "day";
+            }
+
+            // Vibe
+            if (/(ethnic|kurta|traditional|heavy|royal|mast|hero|shandaar)/.test(lower)) {
+                chatContext.vibe = /(ethnic|kurta|traditional)/.test(lower) ? "ethnic" : "stylish";
+            } else if (/(simple|casual|basic|chill|comfy)/.test(lower)) {
+                chatContext.vibe = "simple";
+            } else if (/(smart|clean|sharp|classy|decent)/.test(lower)) {
+                chatContext.vibe = "smart";
+            }
+        }
+
+        function runLocalStylistTurn(userText) {
+            const lower = userText.toLowerCase();
+            parseSlotsFromText(lower);
+
+            const isVeryVague = /^(bhar|bahar|ghumne|ghoomne|jaana hai|bahar jana|out|outing|shaadi|party|special|plan|kuch bhi)[\s!.?]*$/.test(lower);
+
+            // If user just started with a short vague message like "Bhar"
+            if (!chatContext.destination && !chatContext.weather && !chatContext.vibe) {
+                if (/(bhar|bahar|ghumne|ghoomne|out)/.test(lower)) {
+                    appendBotMessage(
+                        "Badhiya! **Bahar kahan** jaane ka plan hai — market/doston ke saath, mall/cafe, ya kisi special jagah? Aur abhi mausam kaisa hai (thandi ya normal)?",
+                        ["Market / doston ke saath", "Mall / cafe (thandi hai)", "Special jagah raat ko"]
+                    );
+                    chatContext.askedFollowUp = true;
+                    return;
+                }
+                appendBotMessage(
+                    "Thoda aur detail batao — **exact jagah kya hai** (casual outing, cafe, college, ya shaadi/party) aur **din hai ya raat / thandi hai ya normal?**",
+                    ["Doston ke saath casual", "Shaadi / family function", "Smart casual cafe"]
+                );
+                chatContext.askedFollowUp = true;
+                return;
+            }
+
+            // Have destination, but missing weather/time & haven't asked follow-up yet
+            if (isVeryVague && !chatContext.askedFollowUp && (!chatContext.weather || !chatContext.vibe)) {
+                chatContext.askedFollowUp = true;
+                if (chatContext.destination === "shaadi_festive") {
+                    appendBotMessage(
+                        "Oh nice, **shaadi/function**! Din ka event hai ya raat ka, aur **ethnic (kurta)** pehanna hai ya **smart western/casual** vibe? Thandi ka kya scene hai?",
+                        ["Raat ko ethnic look", "Smart casual jacket ke saath", "Simple decent look"]
+                    );
+                    return;
+                }
+                appendBotMessage(
+                    `Samajh gaya (**${chatContext.occasionLabel || "outing"}**). Bas ye batao — **thandi hai ya normal**, aur vibe **simple casual** rakhni hai ya **thoda stylish/sharp**?`,
+                    ["Thandi hai, stylish vibe", "Normal mausam, simple", "Sharp smart casual"]
+                );
+                return;
+            }
+
+            // Enough details -> Generate complete A-to-Z outfit!
+            const outfit = buildLocalOutfit(lastSuggestedIds);
+            renderOutfitLookbookCard(outfit);
+        }
+
+        function scoreItemForContext(item, avoidIds = []) {
+            if (avoidIds.includes(item.id)) return -50;
+            let score = 0;
+            const fresh = getFreshnessBadge(item.lastWorn);
+
+            // Prioritize forgotten clothes!
+            if (settings.prioritizeForgotten) {
+                if (item.lastWorn === null) score += 32;
+                else if (fresh.forgotten) score += 24;
+                else if (fresh.recent) score -= 28;
+            }
+
+            const tags = (item.tags || []).map(t => t.toLowerCase());
+            const nameLower = item.name.toLowerCase();
+
+            // Destination & vibe matching
+            if (chatContext.destination === "shaadi_festive") {
+                if (item.category === "Ethnic") score += 45;
+                if (tags.includes("festive")) score += 25;
+                if (tags.includes("party")) score += 12;
+                if (nameLower.includes("loafer")) score += 18;
+                if (nameLower.includes("cargo")) score -= 20;
+            } else if (chatContext.destination === "mall_cafe" || chatContext.destination === "party_date") {
+                if (tags.includes("smart casual") || tags.includes("party")) score += 22;
+                if (item.category === "Ethnic") score -= 22;
+                if (nameLower.includes("sweatshirt") || nameLower.includes("oxford") || nameLower.includes("chino")) score += 14;
+            } else if (chatContext.destination === "market_friends" || chatContext.destination === "travel_sports") {
+                if (tags.includes("casual") || tags.includes("travel")) score += 22;
+                if (item.category === "Ethnic") score -= 30;
+                if (nameLower.includes("cargo") || nameLower.includes("sneaker") || nameLower.includes("sweatshirt")) score += 16;
+            } else {
+                if (tags.includes("smart casual") || tags.includes("college")) score += 20;
+                if (item.category === "Ethnic") score -= 25;
+            }
+
+            // Weather matching
+            if (chatContext.weather === "winter" || chatContext.timeOfDay === "night") {
+                if (item.season === "Winter") score += 20;
+                if (item.category === "Layer / Jacket") score += 25;
+            } else if (chatContext.weather === "summer") {
+                if (item.season === "Winter") score -= 18;
+            }
+
+            if (chatContext.vibe === "ethnic" && item.category === "Ethnic") score += 35;
+            if (chatContext.vibe === "simple" && item.category === "Layer / Jacket") score -= 6;
+
+            return score + Math.random() * 6;
+        }
+
+        function buildLocalOutfit(avoidIds = []) {
+            const pickBest = (categories) => {
+                const candidates = wardrobe.filter(i => categories.includes(i.category));
+                if (!candidates.length) return null;
+                candidates.sort((a, b) => scoreItemForContext(b, avoidIds) - scoreItemForContext(a, avoidIds));
+                return candidates[0];
+            };
+
+            const wantEthnic = chatContext.destination === "shaadi_festive" || chatContext.vibe === "ethnic";
+            const top = wantEthnic
+                ? (pickBest(["Ethnic"]) || pickBest(["Top"]))
+                : (pickBest(["Top"]) || pickBest(["Ethnic"]));
+
+            const bottom = pickBest(["Bottom"]);
+            const needLayer = (chatContext.weather === "winter" || chatContext.destination === "party_date" || chatContext.vibe === "stylish") && top?.category !== "Ethnic";
+            const layer = needLayer ? pickBest(["Layer / Jacket"]) : null;
+            const footwear = pickBest(["Footwear"]);
+            const accessory = pickBest(["Accessory"]);
+
+            const items = [top, bottom, layer, footwear, accessory].filter(Boolean);
+            const forgottenUsed = items.filter(i => getFreshnessBadge(i.lastWorn).forgotten).length;
+
+            const occLabel = chatContext.occasionLabel || (chatContext.weather === "winter" ? "Winter Outing" : "Today's Plan");
+            const titleMap = {
+                shaadi_festive: "Royal Shaadi Statement Look",
+                mall_cafe: chatContext.weather === "winter" ? "Clean Winter Mall Look" : "Effortless Cafe Vibe",
+                party_date: "Sharp Evening Party Look",
+                market_friends: "Chill Streetwear Outing",
+                office_college: "Sharp Everyday Smart Look",
+                travel_sports: "Relaxed Travel Comfort"
+            };
+            const title = titleMap[chatContext.destination] || "Fresh Wardrobe Combo";
+
+            const colorNames = items.slice(0, 3).map(i => i.color).join(" + ");
+            const whyText = forgottenUsed > 0
+                ? `${colorNames} ka contrast kaafi clean aur balanced lag raha hai. Is combo mein tumhare **${forgottenUsed} forgotten / unworn pieces** use ho rahe hain, taaki roz ke wahi kapde repeat na hon!`
+                : `${colorNames} pairing aaj ke **${occLabel}** vibe ke liye bilkul sharp aur comfortable hai.`;
+
+            const stylingTip = wantEthnic
+                ? "Kurta sleeves ko clean rakho, halki woody perfume lagao aur loafers ke saath sleek watch zaroor pehno."
+                : (layer
+                    ? `Jacket ko open rakho taaki andar ka **${top?.name || "top"}** pop ho. Watch + clean hair set karte hi look complete!`
+                    : `Sleeves ko thoda roll-up karo ya clean front-tuck try karo. Classic perfume aur neat footwear game strong rakhega.`);
+
+            return { title, occasion: occLabel, items, whyText, stylingTip };
+        }
+
+        function handleFollowUpEditLocal(text, msgId) {
+            const lower = text.toLowerCase();
+            const outfit = activeOutfitByMsgId[msgId];
+            if (!outfit) return;
+
+            if (/(dusra|aur option|new option|another)/.test(lower)) {
+                const newOutfit = buildLocalOutfit(outfit.items.map(i => i.id));
+                renderOutfitLookbookCard(newOutfit);
+                return;
+            }
+
+            if (/(hata|remove)/.test(lower) && /(jacket|layer|blazer)/.test(lower)) {
+                const updated = {
+                    ...outfit,
+                    items: outfit.items.filter(i => i.category !== "Layer / Jacket"),
+                    title: outfit.title + " (No Layer)",
+                    whyText: "Jacket hata diya hai! Ab ye outfit zyada **simple & breezy** lag raha hai."
+                };
+                renderOutfitLookbookCard(updated);
+                return;
+            }
+
+            // Color/specific item swap request
+            const colorKeywords = ["black", "white", "maroon", "olive", "navy", "beige", "charcoal", "blue", "brown"];
+            const matchedColor = colorKeywords.find(c => lower.includes(c));
+            if (matchedColor) {
+                const replacement = wardrobe.find(w => w.color.toLowerCase().includes(matchedColor) || w.name.toLowerCase().includes(matchedColor));
+                if (replacement) {
+                    const updatedItems = outfit.items.filter(i => i.category !== replacement.category);
+                    updatedItems.unshift(replacement);
+                    renderOutfitLookbookCard({
+                        ...outfit,
+                        items: updatedItems,
+                        whyText: `Done! Tumhari choice ke hisaab se **${replacement.name}** add kar diya hai. Combination mast lag raha hai!`
+                    });
+                    return;
+                }
+            }
+
+            // Swap shoes
+            if (/(shoes|footwear|joot|sneaker|loafer)/.test(lower)) {
+                const currentShoe = outfit.items.find(i => i.category === "Footwear");
+                const altShoe = wardrobe.find(w => w.category === "Footwear" && w.id !== currentShoe?.id);
+                if (altShoe) {
+                    const updatedItems = outfit.items.map(i => i.category === "Footwear" ? altShoe : i);
+                    renderOutfitLookbookCard({
+                        ...outfit,
+                        items: updatedItems,
+                        whyText: `Footwear swap kar diya — ab **${altShoe.name}** try karo, pura vibe upgrade ho gaya!`
+                    });
+                    return;
+                }
+                appendBotMessage("Wardrobe mein abhi ek hi Footwear hai — naye shoes ki photo upload karo to main unhe bhi mix kar dunga!");
+                return;
+            }
+
+            // General fresh alternative
+            const freshOutfit = buildLocalOutfit(outfit.items.map(i => i.id));
+            renderOutfitLookbookCard(freshOutfit);
+        }
+
+        // =========================================================================
+        // 9. RENDER OUTFIT LOOKBOOK CARD INSIDE CHAT
+        // =========================================================================
+        function renderOutfitLookbookCard(outfit) {
+            const msgId = "outfit_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+            activeOutfitByMsgId[msgId] = outfit;
+            lastSuggestedIds = outfit.items.map(i => i.id);
+
+            const forgottenCount = outfit.items.filter(i => getFreshnessBadge(i.lastWorn).forgotten).length;
+            const box = document.getElementById("chatMessages");
+            const el = document.createElement("div");
+            el.id = msgId;
+            el.className = "msg-animate max-w-[96%]";
+
+            el.innerHTML = buildOutfitCardInnerHtml(msgId, outfit, forgottenCount, false);
+            box.appendChild(el);
+            chatMessages.push({ role: "model", text: `Suggested outfit: ${outfit.title}` });
+            scrollChatBottom();
+        }
+
+        function buildOutfitCardInnerHtml(msgId, outfit, forgottenCount, isWornLogged) {
+            const gridCols = outfit.items.length >= 4 ? "grid-cols-2" : "grid-cols-2";
+            return `
+                <div class="bg-surface hairline rounded-3xl overflow-hidden shadow-xl">
+                    <!-- Card Header -->
+                    <div class="px-4 pt-3.5 pb-2.5 hairline-b flex items-start justify-between gap-2 bg-gradient-to-r from-elevated to-surface">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-champagne">${escapeHtml(outfit.occasion)}</span>
+                                ${forgottenCount > 0 ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-400/30">${forgottenCount} Forgotten Pick</span>` : ""}
+                            </div>
+                            <h3 class="text-[15px] font-bold text-ink mt-0.5 leading-snug">${escapeHtml(outfit.title)}</h3>
+                        </div>
+                    </div>
+
+                    <!-- Photos Grid (tap any photo to swap just that piece) -->
+                    <div class="p-3 grid ${gridCols} gap-2.5">
+                        ${outfit.items.map(item => {
+                            const badge = getFreshnessBadge(item.lastWorn);
+                            return `
+                            <div onclick="openSwapModal('${msgId}', '${item.id}')" class="cursor-pointer bg-bgMain hairline hover:border-champagne/50 rounded-2xl overflow-hidden flex flex-col transition-all group">
+                                <div class="relative aspect-[1/1.02] bg-bgMain overflow-hidden">
+                                    <img src="${item.image}" alt="${escapeHtml(item.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                                    <span class="absolute top-1.5 left-1.5 text-[9.5px] font-bold px-2 py-0.5 rounded-full border backdrop-blur-md ${badge.cls}">
+                                        ${badge.text}
+                                    </span>
+                                    <span class="absolute bottom-1.5 right-1.5 text-[9.5px] font-semibold px-1.5 py-0.5 rounded-lg bg-black/60 text-white/90 backdrop-blur-md">
+                                        🔀 Swap
+                                    </span>
+                                </div>
+                                <div class="px-2.5 py-2">
+                                    <p class="text-[9.5px] text-champagne font-semibold uppercase tracking-wide">${escapeHtml(item.category)}</p>
+                                    <p class="text-[11.5px] font-semibold text-ink truncate">${escapeHtml(item.name)}</p>
+                                    <p class="text-[10px] text-muted truncate">${escapeHtml(item.color)}</p>
+                                </div>
+                            </div>`;
+                        }).join("")}
+                    </div>
+
+                    <!-- Why This Works + A-to-Z Styling Tip -->
+                    <div class="px-3.5 pb-3 space-y-2">
+                        <div class="bg-bgMain hairline rounded-2xl p-3 space-y-1.5">
+                            <p class="text-[11px] font-bold text-champagneSoft uppercase tracking-wide">Why This Works</p>
+                            <p class="text-xs text-ink/90 leading-relaxed">${formatLiteMarkdown(outfit.whyText)}</p>
+                        </div>
+                        <div class="bg-bgMain/70 hairline rounded-2xl px-3 py-2.5 flex items-start gap-2">
+                            <span class="text-sm shrink-0">⌚</span>
+                            <p class="text-[11.5px] text-muted leading-relaxed"><strong class="text-ink">A-to-Z Styling:</strong> ${escapeHtml(outfit.stylingTip)}</p>
+                        </div>
+                    </div>
+
+                    <!-- Card Actions -->
+                    <div class="px-3 pb-3.5 grid grid-cols-3 gap-2">
+                        <button type="button" onclick="confirmWearOutfit('${msgId}')" ${isWornLogged ? "disabled" : ""} class="${isWornLogged ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/35" : "gold-btn active:scale-[0.97]"} col-span-1 text-[11px] font-bold py-2.5 px-2 rounded-xl transition-all flex items-center justify-center gap-1">
+                            <span>${isWornLogged ? "Logged ✓" : "✅ Ye Pehnunga"}</span>
+                        </button>
+                        <button type="button" onclick="triggerAnotherOption('${msgId}')" class="bg-elevated hover:bg-white/10 hairline text-ink text-[11px] font-semibold py-2.5 px-2 rounded-xl active:scale-[0.97] transition-all">
+                            🔄 Dusra Option
+                        </button>
+                        <button type="button" onclick="openSwapModal('${msgId}', '${outfit.items[0]?.id || ""}')" class="bg-elevated hover:bg-white/10 hairline text-champagneSoft text-[11px] font-semibold py-2.5 px-2 rounded-xl active:scale-[0.97] transition-all">
+                            🔀 Item Badlo
+                        </button>
+                    </div>
+                </div>`;
+        }
+
+        async function confirmWearOutfit(msgId) {
+            const outfit = activeOutfitByMsgId[msgId];
+            if (!outfit) return;
+            const now = Date.now();
+
+            for (const picked of outfit.items) {
+                const target = wardrobe.find(w => w.id === picked.id);
+                if (target) {
+                    target.lastWorn = now;
+                    target.wearCount = (target.wearCount || 0) + 1;
+                    await dbPut(STORE_ITEMS, target);
+                }
+            }
+
+            const logEntry = {
+                id: "log_" + now,
+                timestamp: now,
+                dateText: new Date(now).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }),
+                title: outfit.title,
+                occasion: outfit.occasion,
+                items: outfit.items.map(i => ({ id: i.id, name: i.name, color: i.color, image: i.image }))
+            };
+            historyLog.unshift(logEntry);
+            await dbPut(STORE_HISTORY, logEntry);
+
+            // Refresh card state in chat
+            const cardEl = document.getElementById(msgId);
+            if (cardEl) {
+                cardEl.innerHTML = buildOutfitCardInnerHtml(msgId, outfit, 0, true);
+            }
+
+            updateCountsAndStats();
+            appendBotMessage(`Done! **${outfit.title}** ko History mein save kar diya hai aur in kapdon ka *Last Worn* aaj update ho gaya — ab agle **${settings.cooldownDays} din** ye repeat nahi honge. Mast lagoge! 🔥`);
+            showToast("Outfit logged! History update ho gayi.", "✅");
+        }
+
+        function triggerAnotherOption(msgId) {
+            const outfit = activeOutfitByMsgId[msgId];
+            const avoid = outfit ? outfit.items.map(i => i.id) : lastSuggestedIds;
+            const nextOutfit = buildLocalOutfit(avoid);
+            renderOutfitLookbookCard(nextOutfit);
+        }
+
+        function openSwapModal(msgId, itemId) {
+            const outfit = activeOutfitByMsgId[msgId];
+            if (!outfit) return;
+            const targetItem = outfit.items.find(i => i.id === itemId) || outfit.items[0];
+            if (!targetItem) return;
+
+            swapTargetMsgId = msgId;
+            swapTargetItemId = targetItem.id;
+            document.getElementById("swapModalSub").textContent = `"${targetItem.name}" ki jagah koi aur piece chuno`;
+
+            const sameCat = wardrobe.filter(w => w.category === targetItem.category && w.id !== targetItem.id);
+            const others = wardrobe.filter(w => w.category !== targetItem.category && !outfit.items.some(oi => oi.id === w.id));
+            const list = [...sameCat, ...others];
+
+            const grid = document.getElementById("swapOptionsGrid");
+            if (!list.length) {
+                grid.innerHTML = `<div class="col-span-2 text-center py-8 text-xs text-muted">Wardrobe mein aur options nahi hain — pehle aur kapde add karein!</div>`;
+            } else {
+                grid.innerHTML = list.map(item => {
+                    const badge = getFreshnessBadge(item.lastWorn);
+                    return `
+                    <button type="button" onclick="applyItemSwap('${item.id}')" class="text-left bg-bgMain hairline hover:border-champagne/60 rounded-2xl overflow-hidden transition-all">
+                        <div class="relative aspect-square bg-bgMain">
+                            <img src="${item.image}" alt="${escapeHtml(item.name)}" class="w-full h-full object-cover">
+                            <span class="absolute top-1.5 left-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${badge.cls}">${badge.text}</span>
+                        </div>
+                        <div class="p-2">
+                            <p class="text-[9.5px] text-champagne font-semibold">${escapeHtml(item.category)}</p>
+                            <p class="text-[11px] font-semibold text-ink truncate">${escapeHtml(item.name)}</p>
+                        </div>
+                    </button>`;
+                }).join("");
+            }
+            document.getElementById("swapModal").classList.remove("hidden");
+        }
+
+        function closeSwapModal() {
+            document.getElementById("swapModal").classList.add("hidden");
+        }
+
+        function applyItemSwap(newItemId) {
+            const newItem = wardrobe.find(w => w.id === newItemId);
+            const outfit = activeOutfitByMsgId[swapTargetMsgId];
+            if (!newItem || !outfit) return;
+
+            outfit.items = outfit.items.map(i => i.id === swapTargetItemId ? newItem : i);
+            const forgottenCount = outfit.items.filter(i => getFreshnessBadge(i.lastWorn).forgotten).length;
+            const cardEl = document.getElementById(swapTargetMsgId);
+            if (cardEl) {
+                cardEl.innerHTML = buildOutfitCardInnerHtml(swapTargetMsgId, outfit, forgottenCount, false);
+            }
+            closeSwapModal();
+            showToast(`${newItem.name} swap ho gaya!`, "🔀");
+        }
+
+        // =========================================================================
+        // 10. PHOTO UPLOAD, COMPRESSION & GEMINI VISION AUTO-TAGGING
+        // =========================================================================
+        function compressImage(file, maxEdge = 640, quality = 0.78) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let w = img.width, h = img.height;
+                        if (w > maxEdge || h > maxEdge) {
+                            if (w > h) { h = Math.round(h * maxEdge / w); w = maxEdge; }
+                            else { w = Math.round(w * maxEdge / h); h = maxEdge; }
+                        }
+                        const canvas = document.createElement("canvas");
+                        canvas.width = w;
+                        canvas.height = h;
+                        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL("image/jpeg", quality));
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function detectGarmentMeta(dataUrl, fileName = "") {
+            try {
+                const base64 = dataUrl.split(",")[1];
+                const payload = {
+                    contents: [{
+                        role: "user",
+                        parts: [
+                            { text: `Identify this clothing item for a personal wardrobe app. Return JSON with: name, category (exact match: "Top", "Bottom", "Layer / Jacket", "Ethnic", "Footwear", "Accessory"), color, season ("All Season", "Winter", or "Summer"), tags (array from: Casual, Smart Casual, Party, Festive, Winter, College, Travel, Sports).` },
+                            { inlineData: { mimeType: "image/jpeg", data: base64 } }
+                        ]
+                    }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                name: { type: "STRING" },
+                                category: { type: "STRING" },
+                                color: { type: "STRING" },
+                                season: { type: "STRING" },
+                                tags: { type: "ARRAY", items: { type: "STRING" } }
+                            },
+                            required: ["name", "category", "color", "season", "tags"]
+                        }
+                    }
+                };
+                const res = await callGemini(payload, 9000);
+                const raw = res?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (raw) return JSON.parse(raw);
+            } catch {}
+
+            // Smart local filename fallback
+            const fn = fileName.toLowerCase();
+            let category = "Top";
+            if (/jean|pant|trouser|chino|cargo|lower/.test(fn)) category = "Bottom";
+            else if (/jacket|hoodie|blazer|coat|sweat/.test(fn)) category = "Layer / Jacket";
+            else if (/kurta|sherwani|nehru|ethnic/.test(fn)) category = "Ethnic";
+            else if (/shoe|sneaker|loafer|boot|sandal/.test(fn)) category = "Footwear";
+            else if (/watch|glass|cap|belt|chain/.test(fn)) category = "Accessory";
+
+            return {
+                name: fileName ? fileName.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ").slice(0, 28) : "New Wardrobe Item",
+                category,
+                color: "Classic",
+                season: category === "Layer / Jacket" ? "Winter" : "All Season",
+                tags: ["Casual", "Smart Casual"]
+            };
+        }
+
+        async function handlePhotoUpload(event, fromChat = false) {
+            const files = Array.from(event.target.files || []);
+            if (!files.length) return;
+
+            const prog = document.getElementById("wardrobeScanProgress");
+            const progTxt = document.getElementById("wardrobeScanText");
+            if (!fromChat) prog.classList.remove("hidden");
+            else setTyping(true, "Photo scan karke wardrobe mein add kar raha hoon...");
+
+            let lastAdded = null;
+            for (let i = 0; i < files.length; i++) {
+                if (!fromChat) progTxt.textContent = `Scanning photo ${i + 1} of ${files.length}...`;
+                try {
+                    const compressed = await compressImage(files[i]);
+                    const meta = await detectGarmentMeta(compressed, files[i].name);
+                    const newItem = {
+                        id: "item_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+                        name: meta.name || "New Item",
+                        category: ["Top", "Bottom", "Layer / Jacket", "Ethnic", "Footwear", "Accessory"].includes(meta.category) ? meta.category : "Top",
+                        color: meta.color || "Classic",
+                        season: ["All Season", "Winter", "Summer"].includes(meta.season) ? meta.season : "All Season",
+                        tags: Array.isArray(meta.tags) && meta.tags.length ? meta.tags : ["Casual"],
+                        notes: "",
+                        image: compressed,
+                        lastWorn: null,
+                        wearCount: 0,
+                        isSample: false
+                    };
+                    wardrobe.unshift(newItem);
+                    await dbPut(STORE_ITEMS, newItem);
+                    lastAdded = newItem;
+                } catch {}
+            }
+
+            event.target.value = "";
+            if (!fromChat) prog.classList.add("hidden");
+            else setTyping(false);
+
+            updateCountsAndStats();
+            renderWardrobeGrid();
+
+            if (fromChat && lastAdded) {
+                appendUserMessage("Ye naya kapda wardrobe mein add karo", lastAdded.image);
+                appendBotMessage(`Awesome! **${lastAdded.name}** (${lastAdded.category} • ${lastAdded.color}) tumhare wardrobe mein save ho gaya hai as **Never Worn**. Chaho to iske saath outfit banau?`, [`${lastAdded.name} se outfit banao`]);
+            } else if (lastAdded) {
+                showToast(`${files.length} kapda wardrobe mein add ho gaya!`, "📸");
+            }
+        }
+
+        // =========================================================================
+        // 11. WARDROBE TAB RENDERING & EDIT MODAL
+        // =========================================================================
+        function setWardrobeFilter(filter, btnEl) {
+            activeWardrobeFilter = filter;
+            document.querySelectorAll(".w-chip").forEach(b => {
+                b.className = "w-chip bg-surface hairline text-muted font-medium text-[11px] px-3 py-1.5 rounded-full shrink-0 transition-all";
+            });
+            btnEl.className = "w-chip bg-champagne text-bgMain font-bold text-[11px] px-3 py-1.5 rounded-full shrink-0 transition-all";
+            renderWardrobeGrid();
+        }
+
+        function renderWardrobeGrid() {
+            const query = (document.getElementById("wardrobeSearch").value || "").toLowerCase().trim();
+            const grid = document.getElementById("wardrobeGrid");
+            const empty = document.getElementById("wardrobeEmpty");
+
+            let filtered = wardrobe.filter(item => {
+                if (activeWardrobeFilter === "Forgotten") {
+                    if (!getFreshnessBadge(item.lastWorn).forgotten) return false;
+                } else if (activeWardrobeFilter !== "All" && item.category !== activeWardrobeFilter) {
+                    return false;
+                }
+                if (query) {
+                    const hay = `${item.name} ${item.color} ${item.category} ${item.season} ${(item.tags || []).join(" ")}`.toLowerCase();
+                    if (!hay.includes(query)) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = "";
+                empty.classList.remove("hidden");
+                return;
+            }
+            empty.classList.add("hidden");
+
+            grid.innerHTML = filtered.map(item => {
+                const badge = getFreshnessBadge(item.lastWorn);
+                return `
+                <div onclick="openItemModal('${item.id}')" class="cursor-pointer bg-surface hairline hover:border-champagne/40 rounded-2xl overflow-hidden flex flex-col transition-all group">
+                    <div class="relative aspect-[1/1.05] bg-bgMain overflow-hidden">
+                        <img src="${item.image}" alt="${escapeHtml(item.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                        <span class="absolute top-2 left-2 text-[9.5px] font-bold px-2 py-0.5 rounded-full border backdrop-blur-md ${badge.cls}">
+                            ${badge.text}
+                        </span>
+                        ${item.isSample ? `<span class="absolute top-2 right-2 text-[8.5px] font-bold uppercase px-1.5 py-0.5 rounded-md bg-black/60 text-amber-200 backdrop-blur-md">Sample</span>` : ""}
+                    </div>
+                    <div class="p-2.5 space-y-0.5">
+                        <p class="text-[10px] text-champagne font-semibold">${escapeHtml(item.category)}</p>
+                        <h4 class="text-xs font-semibold text-ink truncate">${escapeHtml(item.name)}</h4>
+                        <div class="flex items-center justify-between text-[10.5px] text-muted pt-0.5">
+                            <span class="truncate">${escapeHtml(item.color)}</span>
+                            <span class="shrink-0">${escapeHtml(item.season)}</span>
+                        </div>
+                    </div>
+                </div>`;
+            }).join("");
+        }
+
+        async function clearSampleItems() {
+            const samples = wardrobe.filter(i => i.isSample);
+            if (!samples.length) return;
+            wardrobe = wardrobe.filter(i => !i.isSample);
+            for (const s of samples) await dbDelete(STORE_ITEMS, s.id);
+            updateCountsAndStats();
+            renderWardrobeGrid();
+            renderHistoryView();
+            showToast("Saare sample kapde hata diye gaye!", "🗑️");
+        }
+
+        async function loadStarterSamples() {
+            const starters = getStarterItems();
+            wardrobe = [...starters, ...wardrobe];
+            for (const s of starters) await dbPut(STORE_ITEMS, s);
+            updateCountsAndStats();
+            renderWardrobeGrid();
+            renderHistoryView();
+            showToast("Starter wardrobe loaded!", "✨");
+        }
+
+        function openItemModal(id) {
+            const item = wardrobe.find(i => i.id === id);
+            if (!item) return;
+            document.getElementById("editId").value = item.id;
+            document.getElementById("editPreviewImg").src = item.image;
+            document.getElementById("editName").value = item.name;
+            document.getElementById("editCategory").value = item.category;
+            document.getElementById("editColor").value = item.color;
+            document.getElementById("editSeason").value = item.season || "All Season";
+            document.getElementById("editNotes").value = item.notes || "";
+
+            const d = daysSince(item.lastWorn);
+            const sel = document.getElementById("editLastWornPreset");
+            if (d === null) sel.value = "never";
+            else if (d === 0) sel.value = "0";
+            else if (d <= 3) sel.value = "2";
+            else if (d <= 10) sel.value = "7";
+            else if (d <= 20) sel.value = "15";
+            else if (d <= 35) sel.value = "25";
+            else sel.value = "45";
+
+            editSelectedTags = [...(item.tags || [])];
+            renderEditTags();
+            document.getElementById("itemModal").classList.remove("hidden");
+        }
+
+        function renderEditTags() {
+            document.getElementById("editTagsContainer").innerHTML = ALL_OCCASION_TAGS.map(tag => {
+                const active = editSelectedTags.includes(tag);
+                return `<button type="button" onclick="toggleEditTag('${tag}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-full border transition-colors ${active ? "bg-champagne text-bgMain border-champagne" : "bg-bgMain text-muted border-white/15"}">${tag}</button>`;
+            }).join("");
+        }
+
+        function toggleEditTag(tag) {
+            if (editSelectedTags.includes(tag)) editSelectedTags = editSelectedTags.filter(t => t !== tag);
+            else editSelectedTags.push(tag);
+            renderEditTags();
+        }
+
+        function closeItemModal() {
+            document.getElementById("itemModal").classList.add("hidden");
+        }
+
+        async function saveEditingItem() {
+            const id = document.getElementById("editId").value;
+            const item = wardrobe.find(i => i.id === id);
+            if (!item) return;
+
+            item.name = document.getElementById("editName").value.trim() || item.name;
+            item.category = document.getElementById("editCategory").value;
+            item.color = document.getElementById("editColor").value.trim() || item.color;
+            item.season = document.getElementById("editSeason").value;
+            item.notes = document.getElementById("editNotes").value.trim();
+            item.tags = [...editSelectedTags];
+
+            const preset = document.getElementById("editLastWornPreset").value;
+            if (preset === "never") item.lastWorn = null;
+            else item.lastWorn = Date.now() - parseInt(preset, 10) * 24 * 60 * 60 * 1000;
+
+            await dbPut(STORE_ITEMS, item);
+            updateCountsAndStats();
+            renderWardrobeGrid();
+            renderHistoryView();
+            closeItemModal();
+            showToast("Details save ho gayi!", "✅");
+        }
+
+        async function deleteEditingItem() {
+            const id = document.getElementById("editId").value;
+            wardrobe = wardrobe.filter(i => i.id !== id);
+            await dbDelete(STORE_ITEMS, id);
+            updateCountsAndStats();
+            renderWardrobeGrid();
+            renderHistoryView();
+            closeItemModal();
+            showToast("Kapda delete ho gaya.", "🗑️");
+        }
+
+        // =========================================================================
+        // 12. HISTORY & FORGOTTEN STATS VIEW
+        // =========================================================================
+        function renderHistoryView() {
+            updateCountsAndStats();
+
+            // Top 3 Forgotten Items
+            const sortedUnused = [...wardrobe]
+                .filter(i => getFreshnessBadge(i.lastWorn).forgotten)
+                .sort((a, b) => (a.lastWorn || 0) - (b.lastWorn || 0))
+                .slice(0, 3);
+
+            const alertBox = document.getElementById("forgottenAlertBox");
+            const topList = document.getElementById("forgottenTopList");
+            if (!sortedUnused.length) {
+                alertBox.classList.add("hidden");
+            } else {
+                alertBox.classList.remove("hidden");
+                topList.innerHTML = sortedUnused.map(item => {
+                    const b = getFreshnessBadge(item.lastWorn);
+                    return `
+                    <div class="flex items-center gap-2.5 bg-bgMain hairline rounded-xl p-2">
+                        <img src="${item.image}" alt="${escapeHtml(item.name)}" class="w-11 h-11 rounded-lg object-cover shrink-0">
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs font-semibold text-ink truncate">${escapeHtml(item.name)}</p>
+                            <span class="text-[10px] text-rose-300 font-medium">${b.text}</span>
+                        </div>
+                        <button type="button" onclick="styleAroundItem('${item.id}')" class="shrink-0 text-[10.5px] font-bold gold-btn px-2.5 py-1.5 rounded-lg">
+                            Isse Outfit Banao
+                        </button>
+                    </div>`;
+                }).join("");
+            }
+
+            // Timeline
+            const timeline = document.getElementById("historyTimeline");
+            const empty = document.getElementById("historyEmpty");
+            if (!historyLog.length) {
+                timeline.innerHTML = "";
+                empty.classList.remove("hidden");
+                return;
+            }
+            empty.classList.add("hidden");
+            timeline.innerHTML = historyLog.map(entry => `
+                <div class="bg-surface hairline rounded-2xl p-3 space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <p class="text-[10.5px] text-champagne font-semibold">${escapeHtml(entry.dateText)}</p>
+                            <h4 class="text-xs font-bold text-ink">${escapeHtml(entry.title)}</h4>
+                            <span class="text-[10px] text-muted">${escapeHtml(entry.occasion)}</span>
+                        </div>
+                        <button type="button" onclick="deleteHistoryLog('${entry.id}')" class="text-[11px] text-muted hover:text-rose-400 px-2 py-1">Delete</button>
+                    </div>
+                    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                        ${entry.items.map(it => `
+                            <div class="flex items-center gap-1.5 bg-bgMain hairline rounded-xl p-1 pr-2.5 shrink-0">
+                                <img src="${it.image}" alt="${escapeHtml(it.name)}" class="w-8 h-8 rounded-lg object-cover">
+                                <span class="text-[10.5px] font-medium text-ink/90 max-w-[100px] truncate">${escapeHtml(it.name)}</span>
+                            </div>
+                        `).join("")}
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function styleAroundItem(itemId) {
+            const item = wardrobe.find(i => i.id === itemId);
+            if (!item) return;
+            switchTab("stylist");
+            chatContext = createEmptyContext();
+            document.getElementById("chatInput").value = `${item.name} (${item.color}) ko pehenna hai aaj, iske saath ek mast outfit banao`;
+            handleChatSubmit(new Event("submit"));
+        }
+
+        async function deleteHistoryLog(logId) {
+            historyLog = historyLog.filter(l => l.id !== logId);
+            await dbDelete(STORE_HISTORY, logId);
+            renderHistoryView();
+            showToast("Log entry delete ho gayi.", "🗑️");
+        }
+
+        // =========================================================================
+        // 13. SETTINGS MODAL, EXPORT / IMPORT BACKUP & RESET
+        // =========================================================================
+        function openSettingsModal() {
+            document.getElementById("settingsModal").classList.remove("hidden");
+        }
+        function closeSettingsModal() {
+            document.getElementById("settingsModal").classList.add("hidden");
+        }
+
+        function exportBackupJson() {
+            const payload = { version: 2, exportedAt: new Date().toISOString(), settings, wardrobe, historyLog };
+            const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `wardrobe-ai-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("Backup JSON download ho gaya!", "💾");
+        }
+
+        async function importBackupJson(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            try {
+                const text = await file.text();
+                const data = JSON.parse(text);
+                if (Array.isArray(data.wardrobe)) {
+                    await dbClear(STORE_ITEMS);
+                    wardrobe = data.wardrobe;
+                    for (const it of wardrobe) await dbPut(STORE_ITEMS, it);
+                }
+                if (Array.isArray(data.historyLog)) {
+                    await dbClear(STORE_HISTORY);
+                    historyLog = data.historyLog;
+                    for (const h of historyLog) await dbPut(STORE_HISTORY, h);
+                }
+                if (data.settings) {
+                    settings = { ...settings, ...data.settings };
+                    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+                    loadSettings();
+                }
+                updateCountsAndStats();
+                renderWardrobeGrid();
+                renderHistoryView();
+                closeSettingsModal();
+                showToast("Backup successfully restore ho gaya!", "✅");
+            } catch {
+                showToast("Invalid backup file.", "⚠️");
+            }
+            event.target.value = "";
+        }
+
+        async function resetAllData() {
+            await dbClear(STORE_ITEMS);
+            await dbClear(STORE_HISTORY);
+            wardrobe = getStarterItems();
+            historyLog = [];
+            for (const it of wardrobe) await dbPut(STORE_ITEMS, it);
+            updateCountsAndStats();
+            renderWardrobeGrid();
+            renderHistoryView();
+            startNewChat();
+            closeSettingsModal();
+            showToast("App fresh reset ho gaya!", "🔄");
+        }
+    </script>
+</body>
+</html>
